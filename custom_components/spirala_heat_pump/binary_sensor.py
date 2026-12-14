@@ -6,6 +6,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, IO_BITS, RELAY_BITS, MANUFACTURER, MODEL, DEVICE_NAME
 from .coordinator import SpiralaCoordinator
+from .dhw_entity import DhwEntity
 
 class BitBinarySensor(CoordinatorEntity[SpiralaCoordinator], BinarySensorEntity):
     def __init__(self, coordinator: SpiralaCoordinator, key_word: str, bit_name: str, bit_index: int) -> None:
@@ -38,6 +39,25 @@ class BitBinarySensor(CoordinatorEntity[SpiralaCoordinator], BinarySensorEntity)
             serial_number=serial,
         )
 
+class DhwHygieneDue(DhwEntity, BinarySensorEntity):
+    """On when no hygiene cycle has been done for long enough that the next one is due."""
+
+    _attr_icon = "mdi:bacteria-outline"
+
+    def __init__(self, coordinator: SpiralaCoordinator) -> None:
+        super().__init__(coordinator, "hygiene_due")
+
+    @property
+    def is_on(self) -> bool | None:
+        step = self.controller.last
+        return None if step is None else step.due
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        step, state = self.controller.last, self.controller.state
+        return {"last_done": state.last_done, "overdue": None if step is None else step.overdue}
+
+
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator: SpiralaCoordinator = hass.data[DOMAIN][entry.entry_id]
     ents = []
@@ -56,4 +76,6 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 ents.append(BitBinarySensor(coordinator, "relay_state", name, bit))
         else:
             ents.append(BitBinarySensor(coordinator, "relay_state", name, bit))
+    if coordinator.dhw is not None:
+        ents.append(DhwHygieneDue(coordinator))
     async_add_entities(ents)

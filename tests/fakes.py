@@ -21,6 +21,7 @@ class FakeClient:
     fail_batches: set[int] = set()
     serial_failures = 0          # answer the serial registers with an error this many times
     instances: list["FakeClient"] = []
+    writes: list[tuple[int, int]] = []   # every write_register(address, value), in order
 
     def __init__(self, host, port=None):
         self.closed = False
@@ -33,6 +34,7 @@ class FakeClient:
         self.closed = True
 
     async def write_register(self, address, value, device_id=None):
+        FakeClient.writes.append((address, value))
         self.regs[address] = value
 
     async def read_holding_registers(self, address, count=1, device_id=None):

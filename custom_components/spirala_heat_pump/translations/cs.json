@@ -16,7 +16,9 @@
         }
       }
     },
-    "error": {"cannot_connect": "Nelze přeložit hosta"}
+    "error": {
+      "cannot_connect": "Nelze přeložit hosta"
+    }
   },
   "entity": {
     "sensor": {
@@ -145,6 +147,20 @@
       },
       "runtime_hours": {
         "name": "Celková doba chodu stroje"
+      },
+      "dhw_state": {
+        "name": "Stav TUV",
+        "state": {
+          "eco": "Eko",
+          "comfort": "Komfort",
+          "boost": "Boost",
+          "off": "Vypnuto",
+          "top_up": "Dohřev",
+          "hygiene": "Hygiena"
+        }
+      },
+      "dhw_last_hygiene": {
+        "name": "Poslední hygiena TUV"
       }
     },
     "number": {
@@ -163,7 +179,6 @@
       "setpoint_circuit_1_hours_rotation": {
         "name": "Doba oběhu topného okruhu"
       },
-
       "room_set_1": {
         "name": "Nastavená teplota prostoru 1"
       },
@@ -322,6 +337,18 @@
       },
       "post_hot_idle_time_min": {
         "name": "čas klidu teplé po"
+      },
+      "dhw_setpoint": {
+        "name": "Teplota TUV"
+      },
+      "dhw_eco_differential": {
+        "name": "Diference TUV (eko)"
+      },
+      "dhw_comfort_differential": {
+        "name": "Diference TUV (komfort)"
+      },
+      "dhw_boost_setpoint": {
+        "name": "Teplota TUV (boost)"
       }
     },
     "switch": {
@@ -347,6 +374,16 @@
       },
       "thermostat_mode_2": {
         "name": "Volba řídícího termostatu pro okruh 2"
+      },
+      "dhw_mode": {
+        "name": "Režim TUV",
+        "state": {
+          "auto": "Automaticky",
+          "eco": "Eko",
+          "comfort": "Komfort",
+          "boost": "Boost",
+          "off": "Vypnuto"
+        }
       }
     },
     "binary_sensor": {
@@ -394,7 +431,107 @@
       },
       "relay_pump_circuit1": {
         "name": "Relé oběhovky okruh 1"
+      },
+      "dhw_hygiene_due": {
+        "name": "Hygiena TUV je na řadě"
       }
+    },
+    "button": {
+      "dhw_top_up": {
+        "name": "Dohřev TUV"
+      },
+      "dhw_start_hygiene": {
+        "name": "Hygienický cyklus TUV"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Volby Spirály",
+        "data": {
+          "scan_interval": "Interval čtení (s)",
+          "enable_cooling": "Zpřístupnit přepínač Chlazení (Reg 56)",
+          "external_temp_sensor_installed": "Je nainstalované externí teplotní čidlo",
+          "dhw_managed": "Řídit teplou vodu (TUV) z Home Assistantu"
+        },
+        "data_description": {
+          "dhw_managed": "Integrace pak vlastní registry 40, 20 a 52: teplotu a diferenci TUV. Změny provedené na panelu tepelného čerpadla přepíše. Vypnuto je nechá být."
+        }
+      },
+      "dhw": {
+        "title": "Řízení TUV",
+        "description": "Komfortní okna určuje plán (schedule); hygiena, teplotní limity a záložní chování jsou vestavěné.",
+        "data": {
+          "dhw_schedule": "Komfortní plán",
+          "dhw_hygiene_temp": "Teplota hygieny (°C)",
+          "dhw_hygiene_hold": "Doba držení hygieny (min)",
+          "dhw_hygiene_timeout": "Časový limit hygieny (min)",
+          "dhw_hygiene_interval": "Interval hygieny (dny)",
+          "dhw_hygiene_weekday": "Den hygieny",
+          "dhw_hygiene_time": "Začátek hygieny",
+          "dhw_hygiene_retry": "Při selhání zkusit další den",
+          "dhw_away_entity": "Alarm pro nepřítomnost",
+          "dhw_away_states": "Stavy alarmu znamenající nepřítomnost",
+          "dhw_away_delay": "Nepřítomnost (h) než se TUV vypne",
+          "dhw_pv_export_entity": "Čidlo výkonu dodávky do sítě",
+          "dhw_pv_threshold": "Boost nad dodávkou (W)",
+          "dhw_pv_duration": "Dodávka trvá (min)",
+          "dhw_pv_battery_entity": "Čidlo stavu baterie",
+          "dhw_pv_battery_min": "Baterie alespoň (%)"
+        },
+        "data_description": {
+          "dhw_schedule": "Dokud je plán zapnutý, zásobník se drží teplý (komfort), jinak eko. Prázdné: vždy eko.",
+          "dhw_hygiene_temp": "55–60 °C. Tepelné čerpadlo 60 °C nemusí dosáhnout; ukáže první běh.",
+          "dhw_away_entity": "Volitelné. Nepřítomnost delší než zpoždění vypne TUV do návratu.",
+          "dhw_pv_export_entity": "Volitelné. Přihřeje zásobník při přebytku; prázdné znamená nikdy.",
+          "dhw_pv_battery_entity": "Volitelné. Když je zadáno, boost vyžaduje i stav baterie."
+        }
+      }
+    }
+  },
+  "selector": {
+    "dhw_weekday": {
+      "options": {
+        "mon": "Pondělí",
+        "tue": "Úterý",
+        "wed": "Středa",
+        "thu": "Čtvrtek",
+        "fri": "Pátek",
+        "sat": "Sobota",
+        "sun": "Neděle"
+      }
+    },
+    "dhw_away_states": {
+      "options": {
+        "armed_away": "Zajištěno – pryč",
+        "armed_night": "Zajištěno – noc",
+        "armed_home": "Zajištěno – doma",
+        "armed_vacation": "Zajištěno – dovolená",
+        "armed_custom_bypass": "Zajištěno – vlastní"
+      }
+    }
+  },
+  "issues": {
+    "dhw_hygiene_overdue": {
+      "title": "Hygienický cyklus TUV je po termínu",
+      "description": "Zásobník už déle než interval plus tři dny nedržel hygienickou teplotu. Zkontrolujte senzor hygieny TUV a nejvyšší výstupní teplotu TUV tepelného čerpadla, nebo cyklus spusťte tlačítkem Hygienický cyklus TUV."
+    },
+    "dhw_write_rejected": {
+      "title": "Tepelné čerpadlo nedrží nastavení TUV",
+      "description": "Registry {registers} nedrží to, co do nich integrace zapisuje. Možná je někdo mění na panelu, nebo tepelné čerpadlo hodnotu odmítá."
+    },
+    "dhw_schedule_unavailable": {
+      "title": "Komfortní plán TUV není dostupný",
+      "description": "{entity} chybí nebo není dostupný, TUV proto běží v eko režimu. Obnovte plán, nebo volbu vymažte."
+    }
+  },
+  "exceptions": {
+    "dhw_managed": {
+      "message": "TUV řídí integrace. Změňte entity režimu a nastavení TUV, nebo v možnostech vypněte řízení."
+    },
+    "dhw_not_started": {
+      "message": "Nespuštěno: {reason}."
     }
   }
 }

@@ -7,6 +7,8 @@ from homeassistant.const import UnitOfTemperature
 
 from .const import DOMAIN, SETPOINT_REGS, DIFF_REGS, MANUFACTURER, MODEL, DEVICE_NAME
 from .coordinator import SpiralaCoordinator
+from .dhw_entity import DhwEntity
+from .limits import DHW_DIFF_MAX, DHW_DIFF_MIN, DHW_SETPOINT_MAX_BOOST, DHW_SETPOINT_MAX_NORMAL, DHW_SETPOINT_MIN
 import logging
 
 # _LOGGER = logging.getLogger(__name__)
@@ -65,6 +67,7 @@ class SpiralaNumber(CoordinatorEntity[SpiralaCoordinator], NumberEntity):
         )
 
     async def async_set_native_value(self, value: float) -> None:
+        self.coordinator.guard_dhw(self._key)
         raw = int(round(value * 256))
         await self.coordinator.async_write_register(self._addr, raw)
         await self.coordinator.async_request_refresh()
@@ -104,8 +107,37 @@ class SpiralaDiffNumber(CoordinatorEntity[SpiralaCoordinator], NumberEntity):
         )
 
     async def async_set_native_value(self, value: float) -> None:
+        self.coordinator.guard_dhw(self._key)
         await self.coordinator.async_write_register(self._addr, int(value))
         await self.coordinator.async_request_refresh()
+
+# The controller's own settings: key, attribute of its Settings, limits. Never outside limits.py.
+DHW_SETTINGS = {
+    "setpoint": ("setpoint", DHW_SETPOINT_MIN, DHW_SETPOINT_MAX_NORMAL, 0.5, UnitOfTemperature.CELSIUS),
+    "eco_differential": ("eco_diff", DHW_DIFF_MIN, DHW_DIFF_MAX, 1, "K"),
+    "comfort_differential": ("comfort_diff", DHW_DIFF_MIN, DHW_DIFF_MAX, 1, "K"),
+    "boost_setpoint": ("boost_setpoint", DHW_SETPOINT_MAX_NORMAL, DHW_SETPOINT_MAX_BOOST, 0.5, UnitOfTemperature.CELSIUS),
+}
+
+
+class DhwNumber(DhwEntity, NumberEntity):
+    _attr_icon = "mdi:thermometer-water"
+
+    def __init__(self, coordinator: SpiralaCoordinator, key: str) -> None:
+        super().__init__(coordinator, key)
+        self._setting, low, high, step, unit = DHW_SETTINGS[key]
+        self._attr_native_min_value = low
+        self._attr_native_max_value = high
+        self._attr_native_step = step
+        self._attr_native_unit_of_measurement = unit
+
+    @property
+    def native_value(self) -> float:
+        return getattr(self.controller.state.settings, self._setting)
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.controller.async_set_setting(self._setting, value)
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator: SpiralaCoordinator = hass.data[DOMAIN][entry.entry_id]
@@ -119,4 +151,6 @@ async def async_setup_entry(hass, entry, async_add_entities):
             ents.append(SpiralaNumber(coordinator, key, SETPOINT_META2[key]))
         for key, meta in DIFF_META2.items():
             ents.append(SpiralaDiffNumber(coordinator, key, DIFF_META2[key], DIFF_REGS[key]))
+    if coordinator.dhw is not None:
+        ents.extend(DhwNumber(coordinator, key) for key in DHW_SETTINGS)
     async_add_entities(ents)

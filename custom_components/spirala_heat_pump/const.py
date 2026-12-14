@@ -4,7 +4,7 @@ DOMAIN = "spirala_heat_pump"
 MANUFACTURER = "Spirala"
 MODEL = "Spirala"
 DEVICE_NAME = "Spirala Heat Pump"
-PLATFORMS = ["sensor", "number", "switch", "select", "binary_sensor"]
+PLATFORMS = ["sensor", "number", "switch", "select", "binary_sensor", "button"]
 DEFAULT_PORT = 4196
 DEFAULT_UNIT_ID = 60
 DEFAULT_SCAN_SECS = 1
@@ -116,3 +116,6 @@ FEATURE_FLAGS = {
     "has_separate_cooling_circuit": 89,
     "has_circuit_2": 90,
 }
+
+# Raw entities that the hot-water controller owns while it is on: it writes these registers.
+DHW_OWNED_KEYS = {"setpoint_dhw", "diff_dhw", "dhw_enable"}

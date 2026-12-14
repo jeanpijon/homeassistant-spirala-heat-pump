@@ -11,6 +11,8 @@ from .const import (
     DOMAIN, TEMP_REGS, ACTIVE_CIRCUIT_ENUM, ERROR_ENUM, NOT_RUNNING_ENUM, MANUFACTURER, MODEL, DEVICE_NAME
 )
 from .coordinator import SpiralaCoordinator
+from .dhw import HYGIENE, TOP_UP, Mode
+from .dhw_entity import DhwEntity
 
 SENSOR_DESCRIPTORS = []
 for key in TEMP_REGS.keys():
@@ -77,7 +79,65 @@ class SpiralaSensor(CoordinatorEntity[SpiralaCoordinator], SensorEntity):
             serial_number=serial,
         )
 
+DHW_STATES = [m.value for m in Mode] + [TOP_UP, HYGIENE]
+
+
+class DhwStateSensor(DhwEntity, SensorEntity):
+    """What the controller wants of the tank right now, and why."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = DHW_STATES
+    _attr_icon = "mdi:water-boiler"
+
+    def __init__(self, coordinator: SpiralaCoordinator) -> None:
+        super().__init__(coordinator, "state")
+
+    @property
+    def native_value(self) -> str | None:
+        step = self.controller.last
+        if step is None:
+            return None
+        request = self.controller.state.request
+        return request.kind if request else step.mode.value
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        step, state = self.controller.last, self.controller.state
+        if step is None:
+            return {}
+        attrs = {"reason": step.reason, "mode": step.mode.value, "selected": state.choice}
+        if state.request is not None:
+            attrs["target"] = state.request.target
+            attrs["deadline"] = state.request.deadline
+        return attrs
+
+
+class DhwLastHygieneSensor(DhwEntity, SensorEntity):
+    """When the tank last held the hygiene temperature, or the last attempt that failed."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:bacteria-outline"
+
+    def __init__(self, coordinator: SpiralaCoordinator) -> None:
+        super().__init__(coordinator, "last_hygiene")
+
+    @property
+    def native_value(self):
+        outcome = self.controller.state.last_outcome
+        return outcome.at if outcome else None
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        outcome, state = self.controller.state.last_outcome, self.controller.state
+        attrs = {"last_done": state.last_done}
+        if outcome is not None:
+            attrs.update(result=outcome.result, kind=outcome.kind, max_temperature=outcome.max_temp)
+        return attrs
+
+
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator: SpiralaCoordinator = hass.data[DOMAIN][entry.entry_id]
     ents = [SpiralaSensor(coordinator, d) for d in SENSOR_DESCRIPTORS]
+    if coordinator.dhw is not None:
+        ents += [DhwStateSensor(coordinator), DhwLastHygieneSensor(coordinator)]
     async_add_entities(ents)

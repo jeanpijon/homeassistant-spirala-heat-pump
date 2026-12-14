@@ -35,10 +35,12 @@ class RegisterSwitch(CoordinatorEntity[SpiralaCoordinator], SwitchEntity):
         )
 
     async def async_turn_on(self, **kwargs) -> None:
+        self.coordinator.guard_dhw(self._key)
         await self.coordinator.async_write_register(self._addr, 1)
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs) -> None:
+        self.coordinator.guard_dhw(self._key)
         await self.coordinator.async_write_register(self._addr, 0)
         await self.coordinator.async_request_refresh()
 

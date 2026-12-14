@@ -7,6 +7,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from pymodbus.client import AsyncModbusTcpClient
@@ -14,7 +15,7 @@ from pymodbus.exceptions import ModbusException
 
 from .const import (
     DOMAIN, DEFAULT_SCAN_SECS, TEMP_REGS, STATUS_REGS, PERCENT_REGS,
-    COUNTER_REGS32, SETPOINT_REGS, MODE_TOGGLE_REGS, DIFF_REGS, FEATURE_FLAGS
+    COUNTER_REGS32, SETPOINT_REGS, MODE_TOGGLE_REGS, DIFF_REGS, FEATURE_FLAGS, DHW_OWNED_KEYS
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,6 +46,8 @@ class SpiralaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # False until one refresh has returned the configuration registers; entities are
         # created from them, so a half-booted unit must not count as a successful setup.
         self._complete = False
+        # The hot-water controller, when the option is on: it then owns the registers of DHW_OWNED_KEYS.
+        self.dhw: Any = None
         super().__init__(
             hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=timedelta(seconds=self.scan_secs)
         )
@@ -130,6 +133,11 @@ class SpiralaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         data["serial_number"] = self._serial
         data["model"] = self._model
         return data
+
+    def guard_dhw(self, key: str) -> None:
+        """Refuse a manual write to a register the hot-water controller keeps."""
+        if self.dhw is not None and key in DHW_OWNED_KEYS:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="dhw_managed")
 
     async def async_write_register(self, address: int, value: int) -> None:
         await self.client.write_register(address, value, device_id=self.unit_id)

@@ -23,6 +23,7 @@ It provides real-time monitoring and control of heating, domestic hot water (DHW
 | | – Outdoor temperature sensor presence |
 | **Device Identification** | Reads serial number and model type from registers 170–177 |
 | **Write Support** | Allows writing selected Modbus registers (e.g. DHW enable, setpoints) |
+| **Hot-water controller** | Optional: comfort windows from a Schedule helper, weekly hygiene cycle, PV boost, away mode (see below) |
 
 ---
 
@@ -86,6 +87,44 @@ No manual topology setup is needed — the component automatically reads:
 | `switch` / `button` | `button.spirala_enable_dhw` | Optional DHW enable/disable |
 
 All entity names follow the Home Assistant naming and translation system.
+
+---
+
+## 💧 Hot-water controller (2.0)
+
+Off by default. Turn it on under **Configure → Control the hot water (DHW) from Home Assistant**.
+The integration then owns registers 40 (enable), 20 (setpoint) and 52 (differential); the raw
+`Setpoint DHW`, `Differential DHW` and `Enable DHW heating` entities refuse writes, and a change made
+at the heat pump's panel is written back. Turn the option off to get them back.
+
+The heat pump stays the inner loop (it starts a run when the tank is below *setpoint − differential*
+and stops at the setpoint). The controller only decides those numbers:
+
+| Mode | Setpoint | Differential | When |
+|---|---|---|---|
+| eco | 50 °C | 8 K | the default |
+| comfort | 50 °C | 3 K | while the **comfort schedule** (a Schedule helper) is on |
+| boost | 55 °C | 2 K | grid export above a threshold for a while (optional) |
+| off | – | – | the alarm has been in an away state for the set time (optional) |
+
+`DHW mode` is *auto* (the rules above) or a manual override. A **charge request** (the *top-up* and
+*hygiene* buttons, or the automatic hygiene cycle) overrides every mode and makes the heat pump start
+at once.
+
+**Hygiene.** The tank must hold the hygiene temperature (default 60 °C) for 30 minutes once a week.
+The cycle starts by itself on the configured weekday and time (default Saturday 11:00, retried the next
+day), gives up after the time limit, and is skipped while the hot water is off. A tank that something
+else heated (a PV element) counts too. `DHW last hygiene` and `DHW hygiene due` show where it stands, and
+a repair issue appears when a cycle is overdue.
+
+**Safety.** The limits are in the code, not in the options (`limits.py`): the setpoint is 40–50 °C
+(55 °C in boost, 60 °C only during hygiene), the differential 2–10 K, a request lasts at most 4 h and
+automatic hygiene runs at least 6 days apart. An unavailable schedule means eco, an unavailable alarm
+means not away, unavailable PV sensors mean no boost, and a tank sensor fault (the heat pump reports about
+200 °C) starts nothing. On a clean Home Assistant stop a running request or boost is ended.
+
+Diagnostics also read registers 3, 51, 98 and 148 (outdoor temperature, the panel's hot-water setpoint
+and the heat pump's own outlet limits) that are not polled.
 
 ---
 

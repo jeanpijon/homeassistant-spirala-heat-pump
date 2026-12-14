@@ -15,7 +15,9 @@
         }
       }
     },
-    "error": {"cannot_connect": "Cannot resolve host"}
+    "error": {
+      "cannot_connect": "Cannot resolve host"
+    }
   },
   "entity": {
     "sensor": {
@@ -144,6 +146,20 @@
       },
       "runtime_hours": {
         "name": "Runtime Hours"
+      },
+      "dhw_state": {
+        "name": "DHW state",
+        "state": {
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "boost": "Boost",
+          "off": "Off",
+          "top_up": "Top-up",
+          "hygiene": "Hygiene"
+        }
+      },
+      "dhw_last_hygiene": {
+        "name": "DHW last hygiene"
       }
     },
     "number": {
@@ -320,6 +336,18 @@
       },
       "post_hot_idle_time_min": {
         "name": "Hot Loop Post Idle Time (min)"
+      },
+      "dhw_setpoint": {
+        "name": "DHW setpoint"
+      },
+      "dhw_eco_differential": {
+        "name": "DHW differential (eco)"
+      },
+      "dhw_comfort_differential": {
+        "name": "DHW differential (comfort)"
+      },
+      "dhw_boost_setpoint": {
+        "name": "DHW setpoint (boost)"
       }
     },
     "switch": {
@@ -345,6 +373,16 @@
       },
       "thermostat_mode_2": {
         "name": "Thermostat Mode Circuit 2"
+      },
+      "dhw_mode": {
+        "name": "DHW mode",
+        "state": {
+          "auto": "Automatic",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "boost": "Boost",
+          "off": "Off"
+        }
       }
     },
     "binary_sensor": {
@@ -392,7 +430,107 @@
       },
       "relay_pump_circuit1": {
         "name": "Relay Circulation Pump Circuit 1"
+      },
+      "dhw_hygiene_due": {
+        "name": "DHW hygiene due"
       }
+    },
+    "button": {
+      "dhw_top_up": {
+        "name": "DHW top-up"
+      },
+      "dhw_start_hygiene": {
+        "name": "DHW hygiene cycle"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Spirála options",
+        "data": {
+          "scan_interval": "Scan interval (s)",
+          "enable_cooling": "Expose Cooling switch (Reg 56)",
+          "external_temp_sensor_installed": "An external temperature sensor is installed",
+          "dhw_managed": "Control the hot water (DHW) from Home Assistant"
+        },
+        "data_description": {
+          "dhw_managed": "The integration then owns registers 40, 20 and 52: the setpoint and differential of the hot water. Changes made at the heat pump's panel are overwritten. Off leaves them alone."
+        }
+      },
+      "dhw": {
+        "title": "Hot-water controller",
+        "description": "Comfort windows come from a schedule helper; hygiene, the temperature limits and the fallbacks are built in.",
+        "data": {
+          "dhw_schedule": "Comfort schedule",
+          "dhw_hygiene_temp": "Hygiene temperature (°C)",
+          "dhw_hygiene_hold": "Hygiene hold time (min)",
+          "dhw_hygiene_timeout": "Hygiene time limit (min)",
+          "dhw_hygiene_interval": "Hygiene interval (days)",
+          "dhw_hygiene_weekday": "Hygiene weekday",
+          "dhw_hygiene_time": "Hygiene start time",
+          "dhw_hygiene_retry": "Try again the next day if it failed",
+          "dhw_away_entity": "Alarm panel for away",
+          "dhw_away_states": "Alarm states that mean away",
+          "dhw_away_delay": "Away for (h) before the hot water goes off",
+          "dhw_pv_export_entity": "Grid export power sensor",
+          "dhw_pv_threshold": "Boost above export (W)",
+          "dhw_pv_duration": "Export held for (min)",
+          "dhw_pv_battery_entity": "Battery level sensor",
+          "dhw_pv_battery_min": "Battery at least (%)"
+        },
+        "data_description": {
+          "dhw_schedule": "While the schedule is on the tank is kept warm (comfort), otherwise eco. Empty: always eco.",
+          "dhw_hygiene_temp": "55–60 °C. The heat pump may not reach 60 °C; the first run tells.",
+          "dhw_away_entity": "Optional. Away for longer than the delay turns the hot water off until you are back.",
+          "dhw_pv_export_entity": "Optional. Boosts the tank to use a surplus; leave empty to never boost.",
+          "dhw_pv_battery_entity": "Optional. When set, boosting also needs the battery level."
+        }
+      }
+    }
+  },
+  "selector": {
+    "dhw_weekday": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    },
+    "dhw_away_states": {
+      "options": {
+        "armed_away": "Armed away",
+        "armed_night": "Armed night",
+        "armed_home": "Armed home",
+        "armed_vacation": "Armed vacation",
+        "armed_custom_bypass": "Armed custom bypass"
+      }
+    }
+  },
+  "issues": {
+    "dhw_hygiene_overdue": {
+      "title": "Hot-water hygiene cycle is overdue",
+      "description": "The tank has not held the hygiene temperature for longer than the interval plus three days. Check the DHW hygiene sensor and the heat pump's maximum hot-water outlet temperature, or start a cycle with the DHW hygiene cycle button."
+    },
+    "dhw_write_rejected": {
+      "title": "The heat pump does not keep the hot-water settings",
+      "description": "Registers {registers} do not hold what the integration writes. Someone may be changing them at the panel, or the heat pump refuses the value."
+    },
+    "dhw_schedule_unavailable": {
+      "title": "The hot-water comfort schedule is unavailable",
+      "description": "{entity} is missing or unavailable, so the hot water runs in eco. Restore the schedule helper or clear the option."
+    }
+  },
+  "exceptions": {
+    "dhw_managed": {
+      "message": "The hot water is controlled by the integration. Change the DHW mode and settings entities, or turn the controller off in the options."
+    },
+    "dhw_not_started": {
+      "message": "Not started: {reason}."
     }
   }
 }
