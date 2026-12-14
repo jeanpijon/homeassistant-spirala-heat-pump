@@ -102,3 +102,19 @@ async def test_late_serial_number_does_not_create_an_unknown_device(hass, entry,
     identifiers = {i for d in devices for i in d.identifiers}
     assert (DOMAIN, "7A123456") in identifiers
     assert (DOMAIN, "unknown") not in identifiers
+
+
+async def test_numeric_sensors_get_long_term_statistics(hass, entry, device):
+    await start(hass, entry)
+    states = {s.entity_id: s for s in hass.states.async_all("sensor")}
+
+    def state_class(suffix):
+        matches = [s for eid, s in states.items() if eid.endswith(suffix)]
+        assert len(matches) == 1, suffix
+        return matches[0].attributes.get("state_class")
+
+    for suffix in ("supply_temperature", "return_temperature", "tank_temperature_circuit_1", "dhw_tank_temperature"):
+        assert state_class(suffix) == "measurement"
+    assert state_class("number_of_starts") == "total_increasing"
+    assert state_class("runtime_hours") == "total_increasing"
+    assert state_class("active_circuit") is None     # an enum has no statistics

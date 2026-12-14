@@ -3,7 +3,7 @@ from __future__ import annotations
 from homeassistant.components.sensor import SensorEntity
 
 from homeassistant.const import UnitOfTemperature
-from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
+from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, SensorStateClass
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -20,11 +20,12 @@ for key in TEMP_REGS.keys():
         "unit": UnitOfTemperature.CELSIUS,
         "icon": "mdi:thermometer",
         "device_class": SensorDeviceClass.TEMPERATURE,
+        "state_class": SensorStateClass.MEASUREMENT,
     })
 
 SENSOR_DESCRIPTORS += [
-    {"key": "starts_count", "name": "Spirala Starts Count", "unit": None, "icon": "mdi:counter"},
-    {"key": "runtime_hours", "name": "Spirala Runtime Hours", "unit": "h", "icon": "mdi:clock-outline"},
+    {"key": "starts_count", "name": "Spirala Starts Count", "unit": None, "icon": "mdi:counter", "state_class": SensorStateClass.TOTAL_INCREASING},
+    {"key": "runtime_hours", "name": "Spirala Runtime Hours", "unit": "h", "icon": "mdi:clock-outline", "state_class": SensorStateClass.TOTAL_INCREASING},
     {"key": "error_code", "name": "Spirala Error", "unit": None, "icon": "mdi:alert"},
     {"key": "not_running_reason", "name": "Spirala Not Running", "unit": None, "icon": "mdi:pause-octagon"},
     {"key": "active_circuit", "name": "Spirala Active Circuit", "unit": None, "icon": "mdi:selection-ellipse-arrow-inside", "device_class": SensorDeviceClass.ENUM, "options": list(ACTIVE_CIRCUIT_ENUM.values())},
@@ -42,6 +43,7 @@ class SpiralaSensor(CoordinatorEntity[SpiralaCoordinator], SensorEntity):
         self._attr_has_entity_name = True
         self._attr_icon = d.get("icon")
         self._attr_device_class = d.get("device_class")
+        self._attr_state_class = d.get("state_class")     # Home Assistant then keeps long-term statistics
         self._attr_translation_key = d["key"]
         if d.get("device_class") != SensorDeviceClass.ENUM:
             self._attr_native_unit_of_measurement = d.get("unit")
