@@ -249,7 +249,7 @@ async def test_the_pv_surplus_boosts_the_tank(hass, device, patched, freezer):
     assert hass.states.get(dhw(hass, "sensor", "state")).state == "eco"
     await poll(hass, freezer, seconds=11 * 60)
     assert hass.states.get(dhw(hass, "sensor", "state")).state == "boost"
-    assert (device.regs[52], device.regs[20]) == (2, 55 * 256)
+    assert (device.regs[52], device.regs[20]) == (2, 57 * 256)
     hass.states.async_set("sensor.export", "300")
     await settle(hass)
     assert hass.states.get(dhw(hass, "sensor", "state")).state == "eco"
@@ -263,7 +263,7 @@ async def test_choosing_a_mode_by_hand_overrides_auto(hass, device, patched, sch
     await start(hass, entry)
     select = dhw(hass, "select", "mode")
     await hass.services.async_call("select", "select_option", {"entity_id": select, "option": "boost"}, blocking=True)
-    assert (device.regs[52], device.regs[20]) == (2, 55 * 256)
+    assert (device.regs[52], device.regs[20]) == (2, 57 * 256)
     await hass.services.async_call("select", "select_option", {"entity_id": select, "option": "off"}, blocking=True)
     assert device.regs[40] == 0
     await hass.services.async_call("select", "select_option", {"entity_id": select, "option": "auto"}, blocking=True)
@@ -279,10 +279,13 @@ async def test_a_setting_changes_the_registers_and_stays_inside_the_limits(hass,
     await hass.services.async_call(
         "number", "set_value", {"entity_id": dhw(hass, "number", "setpoint"), "value": 47.5}, blocking=True)
     assert device.regs[20] == int(47.5 * 256)
-    with pytest.raises(ServiceValidationError):                    # above the 50 °C everyday ceiling
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": dhw(hass, "number", "setpoint"), "value": 54}, blocking=True)
+    assert device.regs[20] == 54 * 256
+    with pytest.raises(ServiceValidationError):                    # above the 55 °C everyday ceiling
         await hass.services.async_call(
-            "number", "set_value", {"entity_id": dhw(hass, "number", "setpoint"), "value": 58}, blocking=True)
-    assert device.regs[20] == int(47.5 * 256)
+            "number", "set_value", {"entity_id": dhw(hass, "number", "setpoint"), "value": 56}, blocking=True)
+    assert device.regs[20] == 54 * 256
 
 
 async def test_the_top_up_button_charges_to_the_setpoint_and_ends_there(hass, device, patched, schedule, freezer):

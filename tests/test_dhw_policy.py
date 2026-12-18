@@ -59,7 +59,7 @@ def test_without_a_schedule_it_is_always_eco_whatever_the_helper_says():
 def test_a_manual_mode_overrides_the_automation_and_auto_returns():
     state = recent()
     state.choice = "boost"
-    assert run(state, cfg(), SATURDAY_11 + 8 * HOUR).desired.setpoint == 55.0
+    assert run(state, cfg(), SATURDAY_11 + 8 * HOUR).desired.setpoint == 57.0
     state.choice = "off"
     assert run(state, cfg(), SATURDAY_11 + 8 * HOUR).desired.enable == 0
     state.choice = "auto"
@@ -251,7 +251,7 @@ def test_boost_needs_the_export_held_for_the_duration():
     assert run(state, config, t, export=5000).mode is Mode.ECO
     assert run(state, config, t + 9 * MIN, export=5000).mode is Mode.ECO
     result = run(state, config, t + 10 * MIN, export=5000)
-    assert result.mode is Mode.BOOST and (result.desired.setpoint, result.desired.diff) == (55.0, 2)
+    assert result.mode is Mode.BOOST and (result.desired.setpoint, result.desired.diff) == (57.0, 2)
     assert result.reason == "PV export 5000 W"
 
 

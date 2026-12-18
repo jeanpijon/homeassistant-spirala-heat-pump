@@ -49,7 +49,7 @@ class Settings:
     setpoint: float = 50.0
     eco_diff: int = 8
     comfort_diff: int = 3
-    boost_setpoint: float = 55.0
+    boost_setpoint: float = 57.0
 
     def sanitized(self) -> Settings:
         return Settings(

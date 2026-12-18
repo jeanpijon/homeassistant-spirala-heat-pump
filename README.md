@@ -102,9 +102,9 @@ and stops at the setpoint). The controller only decides those numbers:
 
 | Mode | Setpoint | Differential | When |
 |---|---|---|---|
-| eco | 50 °C | 8 K | the default |
-| comfort | 50 °C | 3 K | while the **comfort schedule** (a Schedule helper) is on |
-| boost | 55 °C | 2 K | grid export above a threshold for a while (optional) |
+| eco | 50 °C (adjustable up to 55) | 8 K | the default |
+| comfort | as eco | 3 K | while the **comfort schedule** (a Schedule helper) is on |
+| boost | 57 °C | 2 K | by hand, or grid export above a threshold for a while (optional) |
 | off | – | – | the alarm has been in an away state for the set time (optional) |
 
 `DHW mode` is *auto* (the rules above) or a manual override. A **charge request** (the *top-up* and
@@ -117,8 +117,8 @@ day), gives up after the time limit, and is skipped while the hot water is off. 
 else heated (a PV element) counts too. `DHW last hygiene` and `DHW hygiene due` show where it stands, and
 a repair issue appears when a cycle is overdue.
 
-**Safety.** The limits are in the code, not in the options (`limits.py`): the setpoint is 40–50 °C
-(55 °C in boost, 60 °C only during hygiene), the differential 2–10 K, a request lasts at most 4 h and
+**Safety.** The limits are in the code, not in the options (`limits.py`): the setpoint is 40–55 °C
+(58 °C in boost, 60 °C only during hygiene), the differential 2–10 K, a request lasts at most 4 h and
 automatic hygiene runs at least 6 days apart. An unavailable schedule means eco, an unavailable alarm
 means not away, unavailable PV sensors mean no boost, and a tank sensor fault (the heat pump reports about
 200 °C) starts nothing. On a clean Home Assistant stop a running request or boost is ended.

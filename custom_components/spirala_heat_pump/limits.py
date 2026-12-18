@@ -9,8 +9,8 @@ from datetime import timedelta
 
 # Register 20, hot-water setpoint [°C]
 DHW_SETPOINT_MIN = 40.0
-DHW_SETPOINT_MAX_NORMAL = 50.0    # eco, comfort and a top-up
-DHW_SETPOINT_MAX_BOOST = 55.0     # boost (surplus PV only)
+DHW_SETPOINT_MAX_NORMAL = 55.0    # eco, comfort and a top-up
+DHW_SETPOINT_MAX_BOOST = 58.0     # boost: hotter than the everyday setpoint, by hand or on surplus PV
 DHW_SETPOINT_MAX_HYGIENE = 60.0   # only while a hygiene request runs
 HYGIENE_TEMP_MIN = 55.0
 

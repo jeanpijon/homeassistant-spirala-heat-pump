@@ -38,7 +38,7 @@ def top_up(target=50.0) -> Request:
     [
         (Mode.ECO, Desired(1, 50.0, 8)),
         (Mode.COMFORT, Desired(1, 50.0, 3)),
-        (Mode.BOOST, Desired(1, 55.0, 2)),
+        (Mode.BOOST, Desired(1, 57.0, 2)),
         (Mode.OFF, Desired(0, None, None)),
     ],
 )
@@ -76,8 +76,17 @@ def test_no_combination_leaves_the_hard_limits():
             assert want.setpoint <= limits.DHW_SETPOINT_MAX_NORMAL
 
 
+def test_the_everyday_setpoint_goes_up_to_55_and_boost_stays_above_it():
+    assert Settings(setpoint=54.0).sanitized().setpoint == 54.0
+    assert Settings(setpoint=60.0).sanitized().setpoint == 55.0
+    assert Settings(boost_setpoint=50.0).sanitized().boost_setpoint == 55.0
+    assert Settings(boost_setpoint=70.0).sanitized().boost_setpoint == 58.0
+    assert desired(Mode.COMFORT, Settings(setpoint=54.0), None) == Desired(1, 54.0, 3)
+    assert desired(Mode.ECO, Settings(setpoint=54.0), None) == Desired(1, 54.0, 8)
+
+
 def test_settings_survive_a_round_trip_and_garbage_falls_back_to_defaults():
-    s = Settings(48.5, 6, 4, 54.0)
+    s = Settings(48.5, 6, 4, 57.0)
     assert Settings.from_dict(s.to_dict()) == s
     assert Settings.from_dict({"setpoint": "hot"}) == Settings()
 
